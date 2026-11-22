@@ -8,7 +8,18 @@ export async function GET(request) {
   }
 
   try {
+    const { searchParams } = new URL(request.url);
+    const activeParam = searchParams.get('active');
+
+    const where = {};
+    if (activeParam === 'true') {
+      where.isActive = true;
+    } else if (activeParam === 'false') {
+      where.isActive = false;
+    }
+
     const drivers = await prisma.driver.findMany({
+      where,
       include: {
         _count: {
           select: { referrals: true, bonuses: true }
@@ -138,17 +149,57 @@ export async function DELETE(request) {
 
     if (!id) return NextResponse.json({ error: 'Driver ID required' }, { status: 400 });
 
-    // First delete any relations if needed, but Prisma handles it if cascade is set.
-    // If not, we might need to delete driverReferral and driverBonus. Let's assume Prisma handles or we just delete driver.
-    // Actually, referrals are linked to orders. We probably shouldn't hard-delete drivers if they have history. 
-    // It's safer to just let Prisma fail if cascade isn't set, or we wrap it.
-    await prisma.driver.delete({
-      where: { id }
+    await prisma.$transaction(async (tx) => {
+      // 1. Unassign driver from any inventory box
+      await tx.inventoryBox.updateMany({
+        where: { currentDriverId: id },
+        data: { currentDriverId: null }
+      });
+
+      // 2. Disconnect driver from fulfilled orders (preserve order history)
+      await tx.order.updateMany({
+        where: { driverId: id },
+        data: { driverId: null }
+      });
+
+      // 3. Disconnect driver from cash tracker entries (preserve cash accounting)
+      await tx.cashTrackerEntry.updateMany({
+        where: { driverId: id },
+        data: { driverId: null }
+      });
+
+      // 4. Remove any box handoffs involving this driver
+      await tx.handoff.deleteMany({
+        where: {
+          OR: [
+            { fromDriverId: id },
+            { toDriverId: id }
+          ]
+        }
+      });
+
+      // 5. Delete driver referrals, bonuses, and payouts
+      await tx.driverReferral.deleteMany({
+        where: { driverId: id }
+      });
+
+      await tx.driverBonus.deleteMany({
+        where: { driverId: id }
+      });
+
+      await tx.driverPayout.deleteMany({
+        where: { driverId: id }
+      });
+
+      // 6. Delete the driver record
+      await tx.driver.delete({
+        where: { id }
+      });
     });
 
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Error deleting driver:', error);
-    return NextResponse.json({ error: 'Failed to delete driver (they might have existing referrals)' }, { status: 500 });
+    return NextResponse.json({ error: error.message || 'Failed to delete driver' }, { status: 500 });
   }
 }

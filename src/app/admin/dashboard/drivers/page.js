@@ -193,7 +193,7 @@ export default function DriversPage() {
   };
 
   const handleDelete = async (id) => {
-    if (!confirm('Are you sure you want to completely delete this driver? This might fail if they have past referrals.')) return;
+    if (!confirm('Are you sure you want to delete this driver? All associated referral records, bonuses, payouts, and box assignments will be removed.')) return;
     try {
       const res = await fetch(`/api/admin/drivers?id=${id}`, {
         method: 'DELETE',

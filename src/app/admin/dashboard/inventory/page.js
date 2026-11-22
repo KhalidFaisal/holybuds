@@ -190,12 +190,15 @@ export default function AdminInventory() {
     try {
       const [bRes, dRes, pRes] = await Promise.all([
         fetch('/api/admin/inventory/boxes'),
-        fetch('/api/admin/drivers'),
+        fetch('/api/admin/drivers?active=true'),
         fetch('/api/products?all=true')
       ]);
 
       if (bRes.ok) setBoxes((await bRes.json()).boxes || []);
-      if (dRes.ok) setDrivers(await dRes.json() || []);
+      if (dRes.ok) {
+        const driversList = await dRes.json() || [];
+        setDrivers(Array.isArray(driversList) ? driversList.filter(d => d.isActive !== false) : []);
+      }
       if (pRes.ok) {
         const pData = await pRes.json() || [];
         // Only show active products and sort alphabetically
@@ -554,7 +557,7 @@ export default function AdminInventory() {
                 className="w-full bg-pc-black border border-pc-border rounded-lg px-3 py-2 text-white text-sm focus:outline-none"
               >
                 <option value="">Unassigned</option>
-                {drivers.map(d => (
+                {drivers.filter(d => d.isActive !== false).map(d => (
                   <option key={d.id} value={d.id}>{d.name}</option>
                 ))}
               </select>
