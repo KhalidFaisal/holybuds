@@ -9,9 +9,11 @@ import { revalidatePath } from 'next/cache';
 export function formatPostImage(post) {
   if (!post) return post;
   if (post.coverImage && post.coverImage.startsWith('data:image/')) {
+    const version = post.updatedAt ? new Date(post.updatedAt).getTime() : null;
+    const suffix = version && !Number.isNaN(version) ? `?v=${version}` : '';
     return {
       ...post,
-      coverImage: `/api/blog/image/${post.slug}`
+      coverImage: `/api/blog/image/${post.slug}${suffix}`
     };
   }
   return post;
@@ -42,7 +44,8 @@ export async function getAllBlogPosts({
         where.OR = [
           { title: { contains: query, mode: 'insensitive' } },
           { excerpt: { contains: query, mode: 'insensitive' } },
-          { content: { contains: query, mode: 'insensitive' } }
+          { content: { contains: query, mode: 'insensitive' } },
+          { tags: { contains: query, mode: 'insensitive' } }
         ];
       }
 
@@ -71,9 +74,10 @@ export async function getAllBlogPosts({
         take: limit
       });
 
-      if (posts && posts.length > 0) {
+      const hasFilter = (category && category !== 'All') || (search && search.trim() !== '');
+      if (total > 0 || hasFilter) {
         const sanitized = posts.map(formatPostImage);
-        return { posts: sanitized, total, page, totalPages: Math.ceil(total / limit) };
+        return { posts: sanitized, total, page, totalPages: Math.max(1, Math.ceil(total / limit)) };
       }
     }
   } catch (err) {
@@ -146,6 +150,21 @@ export async function getBlogPostBySlug(slug, incrementView = false) {
     found.views = (found.views || 0) + 1;
   }
   return found ? formatPostImage(found) : null;
+}
+
+/**
+ * Increment view counter for a blog post by slug without re-fetching the full row.
+ */
+export async function incrementBlogPostView(slug) {
+  if (!slug || !prisma || !prisma.blogPost) return;
+  try {
+    await prisma.blogPost.update({
+      where: { slug },
+      data: { views: { increment: 1 } }
+    });
+  } catch (viewErr) {
+    console.warn('Failed to increment blog post view:', viewErr.message);
+  }
 }
 
 /**

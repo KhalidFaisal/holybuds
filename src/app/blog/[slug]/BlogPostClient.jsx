@@ -251,6 +251,7 @@ export default function BlogPostClient({ post, related = [] }) {
                   <Link
                     key={relPost.slug}
                     href={`/blog/${relPost.slug}`}
+                    prefetch={false}
                     className="group block rounded-2xl overflow-hidden border border-slate-200 bg-white hover:border-emerald-500/60 shadow-sm hover:shadow-md transition-all p-4"
                   >
                     <div className="h-32 rounded-xl overflow-hidden bg-slate-100 mb-3 relative">
@@ -259,6 +260,8 @@ export default function BlogPostClient({ post, related = [] }) {
                         <img
                           src={relPost.coverImage}
                           alt={relPost.title}
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover transition-transform group-hover:scale-105"
                         />
                       ) : (

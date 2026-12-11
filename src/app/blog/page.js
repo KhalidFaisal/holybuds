@@ -21,7 +21,28 @@ export const metadata = {
   }
 };
 
-export default async function BlogPage() {
-  const initialData = await getAllBlogPosts({ limit: 50 });
-  return <BlogClient initialData={initialData} />;
+const BLOG_PAGE_SIZE = 10;
+
+export default async function BlogPage({ searchParams }) {
+  const params = await searchParams;
+  const parsedPage = parseInt(params?.page || '1', 10);
+  const page = Number.isNaN(parsedPage) ? 1 : Math.max(1, parsedPage);
+  const category = typeof params?.category === 'string' && params.category ? params.category : 'All';
+  const search = typeof params?.search === 'string' ? params.search : '';
+
+  const initialData = await getAllBlogPosts({
+    page,
+    limit: BLOG_PAGE_SIZE,
+    category,
+    search
+  });
+
+  return (
+    <BlogClient
+      initialData={initialData}
+      initialCategory={category}
+      initialSearch={search}
+      pageSize={BLOG_PAGE_SIZE}
+    />
+  );
 }

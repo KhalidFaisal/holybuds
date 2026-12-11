@@ -1,9 +1,12 @@
-import { getBlogPostBySlug, getRelatedPosts } from '@/lib/blogStorage';
+import { cache } from 'react';
+import { getBlogPostBySlug, getRelatedPosts, incrementBlogPostView } from '@/lib/blogStorage';
 import { notFound } from 'next/navigation';
 import BlogPostClient from './BlogPostClient';
 
 export const dynamic = 'force-dynamic';
 export const dynamicParams = true;
+
+const getCachedBlogPost = cache(async (slug) => getBlogPostBySlug(slug, false));
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.holybuds.net';
 
@@ -40,7 +43,7 @@ export function extractFaqsFromMarkdown(markdown) {
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
-  const post = await getBlogPostBySlug(slug);
+  const post = await getCachedBlogPost(slug);
 
   if (!post) {
     return {
@@ -78,12 +81,13 @@ export async function generateMetadata({ params }) {
 
 export default async function BlogPostPage({ params }) {
   const { slug } = await params;
-  const post = await getBlogPostBySlug(slug, true);
+  const post = await getCachedBlogPost(slug);
 
   if (!post) {
     notFound();
   }
 
+  await incrementBlogPostView(slug);
   const related = await getRelatedPosts(slug, post.category, 3);
   const faqs = extractFaqsFromMarkdown(post.content);
 

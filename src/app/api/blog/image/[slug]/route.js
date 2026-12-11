@@ -43,7 +43,9 @@ export async function GET(request, { params }) {
           headers: {
             'Content-Type': mimeType,
             'Content-Length': buffer.length.toString(),
-            'Cache-Control': 'public, max-age=31536000, immutable',
+            'Cache-Control': 'public, max-age=31536000, s-maxage=31536000, immutable',
+            'CDN-Cache-Control': 'public, s-maxage=31536000, immutable',
+            'Vercel-CDN-Cache-Control': 'public, s-maxage=31536000, immutable',
             'Last-Modified': post.updatedAt ? new Date(post.updatedAt).toUTCString() : new Date().toUTCString()
           }
         });

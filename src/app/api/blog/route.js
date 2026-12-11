@@ -12,8 +12,10 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const category = searchParams.get('category') || 'All';
     const search = searchParams.get('search') || '';
-    const page = parseInt(searchParams.get('page') || '1', 10);
-    const limit = parseInt(searchParams.get('limit') || '24', 10);
+    const parsedPage = parseInt(searchParams.get('page') || '1', 10);
+    const parsedLimit = parseInt(searchParams.get('limit') || '24', 10);
+    const page = Number.isNaN(parsedPage) ? 1 : Math.max(1, parsedPage);
+    const limit = Number.isNaN(parsedLimit) ? 24 : Math.min(50, Math.max(1, parsedLimit));
     const includeUnpublished = searchParams.get('includeUnpublished') === 'true';
 
     // If requesting unpublished, ensure user is admin
