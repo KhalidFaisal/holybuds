@@ -2,6 +2,7 @@
  * Customer Retention & Win-Back Offer Engine
  */
 
+export const WINBACK_OFFER_ENABLED = false;
 export const WINBACK_THRESHOLD_DAYS = 30;
 export const WINBACK_DISCOUNT_PERCENT = 10;
 export const WINBACK_PROMO_CODE = 'BACK10';
@@ -22,7 +23,7 @@ export function getCustomerRetentionStatus(lastOrderDate, totalOrders = 0) {
     return {
       daysSinceLastOrder: null,
       retentionStatus: hasPriorOrders ? 'CHURNED' : 'NEVER_ORDERED',
-      isWinBackEligible: hasPriorOrders,
+      isWinBackEligible: WINBACK_OFFER_ENABLED && hasPriorOrders,
     };
   }
 
@@ -40,7 +41,10 @@ export function getCustomerRetentionStatus(lastOrderDate, totalOrders = 0) {
     retentionStatus = 'CHURNED';
   }
 
-  const isWinBackEligible = (totalOrders > 0 || !!lastOrderDate) && daysSinceLastOrder >= WINBACK_THRESHOLD_DAYS;
+  const isWinBackEligible =
+    WINBACK_OFFER_ENABLED &&
+    (totalOrders > 0 || !!lastOrderDate) &&
+    daysSinceLastOrder >= WINBACK_THRESHOLD_DAYS;
 
   return {
     daysSinceLastOrder,
@@ -53,7 +57,7 @@ export function getCustomerRetentionStatus(lastOrderDate, totalOrders = 0) {
  * Calculates 10% flat discount on qualifying subtotal.
  */
 export function calcWinBackDiscount(subtotal) {
-  if (!subtotal || subtotal <= 0) return 0;
+  if (!WINBACK_OFFER_ENABLED || !subtotal || subtotal <= 0) return 0;
   return Number((subtotal * (WINBACK_DISCOUNT_PERCENT / 100)).toFixed(2));
 }
 

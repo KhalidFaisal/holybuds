@@ -1,6 +1,12 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getCustomerRetentionStatus, WINBACK_DISCOUNT_PERCENT, WINBACK_DISCOUNT_NAME, WINBACK_PROMO_CODE } from '@/lib/retention';
+import {
+  WINBACK_OFFER_ENABLED,
+  getCustomerRetentionStatus,
+  WINBACK_DISCOUNT_PERCENT,
+  WINBACK_DISCOUNT_NAME,
+  WINBACK_PROMO_CODE
+} from '@/lib/retention';
 
 export async function GET(request) {
   try {
@@ -47,20 +53,37 @@ export async function GET(request) {
       });
     }
 
-    // Check latest order for win-back 10% eligibility
-    const latestOrder = await prisma.order.findFirst({
-      where: {
-        OR: [
-          { customerId: customer.id },
-          { customerPhone: phone }
-        ],
-        status: { not: 'CANCELLED' }
-      },
-      orderBy: { createdAt: 'desc' },
-      select: { createdAt: true }
-    });
+    let winBack = {
+      eligible: false,
+      discountPercent: 0,
+      discountName: WINBACK_DISCOUNT_NAME,
+      promoCode: WINBACK_PROMO_CODE,
+      daysSinceLastOrder: null
+    };
 
-    const retention = getCustomerRetentionStatus(latestOrder?.createdAt, customer.totalOrders);
+    if (WINBACK_OFFER_ENABLED) {
+      // Check latest order for win-back 10% eligibility
+      const latestOrder = await prisma.order.findFirst({
+        where: {
+          OR: [
+            { customerId: customer.id },
+            { customerPhone: phone }
+          ],
+          status: { not: 'CANCELLED' }
+        },
+        orderBy: { createdAt: 'desc' },
+        select: { createdAt: true }
+      });
+
+      const retention = getCustomerRetentionStatus(latestOrder?.createdAt, customer.totalOrders);
+      winBack = {
+        eligible: retention.isWinBackEligible,
+        discountPercent: WINBACK_DISCOUNT_PERCENT,
+        discountName: WINBACK_DISCOUNT_NAME,
+        promoCode: WINBACK_PROMO_CODE,
+        daysSinceLastOrder: retention.daysSinceLastOrder
+      };
+    }
 
     return NextResponse.json({
       success: true,
@@ -72,13 +95,7 @@ export async function GET(request) {
         referralCode: referralCode,
         address: customer.address
       },
-      winBack: {
-        eligible: retention.isWinBackEligible,
-        discountPercent: WINBACK_DISCOUNT_PERCENT,
-        discountName: WINBACK_DISCOUNT_NAME,
-        promoCode: WINBACK_PROMO_CODE,
-        daysSinceLastOrder: retention.daysSinceLastOrder
-      },
+      winBack,
       settings: {
         pointsPerDollar,
         rewardsMaintenanceMode

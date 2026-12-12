@@ -3,7 +3,7 @@ import prisma from '@/lib/prisma';
 import { requireAdmin } from '@/lib/auth';
 import { auth } from '@/auth';
 import webpush from 'web-push';
-import { getCustomerRetentionStatus, WINBACK_DISCOUNT_PERCENT, WINBACK_DISCOUNT_NAME } from '@/lib/retention';
+import { WINBACK_OFFER_ENABLED, getCustomerRetentionStatus, WINBACK_DISCOUNT_PERCENT, WINBACK_DISCOUNT_NAME } from '@/lib/retention';
 import { LOYALTY_REWARDS, calcRewardDiscount, getRewardCategoryRequirement } from '@/lib/loyalty';
 
 function generateOrderNumber() {
@@ -289,7 +289,7 @@ export async function POST(request) {
       }
 
       // Check if returning customer qualifies for Win-Back 10% discount (>= 30 days inactive)
-      if (customer.totalOrders > 0) {
+      if (WINBACK_OFFER_ENABLED && customer.totalOrders > 0) {
         const previousLatestOrder = await tx.order.findFirst({
           where: {
             OR: [
