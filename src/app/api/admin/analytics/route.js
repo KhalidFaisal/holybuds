@@ -2,27 +2,63 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireAdmin } from '@/lib/auth';
 
+function isExcludedFromLeastSelling(product) {
+  const allCats = [];
+  if (product.category) allCats.push(product.category);
+  if (product.categories) {
+    try {
+      const parsed = JSON.parse(product.categories);
+      if (Array.isArray(parsed)) allCats.push(...parsed);
+    } catch {}
+  }
+
+  return allCats.some((raw) => {
+    const cat = String(raw || '').toLowerCase().trim();
+    return (
+      cat === 'wholesale' ||
+      cat.includes('wholesale') ||
+      cat === 'accessories' ||
+      cat === 'accessory' ||
+      cat.includes('accessories')
+    );
+  });
+}
+
 export async function GET(request) {
   try {
     if (!requireAdmin(request)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const orders = await prisma.order.findMany({
-      where: {
-        status: { notIn: ['CANCELLED', 'Cancelled', 'cancelled'] }
-      },
-      include: {
-        items: {
-          include: {
-            product: true
+    const [orders, allProducts, settings] = await Promise.all([
+      prisma.order.findMany({
+        where: {
+          status: { notIn: ['CANCELLED', 'Cancelled', 'cancelled'] }
+        },
+        include: {
+          items: {
+            include: {
+              product: true
+            }
           }
+        },
+        orderBy: { createdAt: 'asc' }
+      }),
+      prisma.product.findMany({
+        select: {
+          id: true,
+          name: true,
+          category: true,
+          categories: true,
+          price: true,
+          stock: true,
+          isVisible: true,
+          createdAt: true
         }
-      },
-      orderBy: { createdAt: 'asc' }
-    });
+      }),
+      prisma.siteSettings.findUnique({ where: { id: 'global' } })
+    ]);
 
-    const settings = await prisma.siteSettings.findUnique({ where: { id: 'global' } });
     const tz = settings?.timezone || 'UTC';
 
     const getTzDateStr = (date) => {
@@ -114,7 +150,8 @@ export async function GET(request) {
       }
 
       // Trends
-      if (trendMap.has(dateStr)) {
+      const isInLast30Days = trendMap.has(dateStr);
+      if (isInLast30Days) {
         const t = trendMap.get(dateStr);
         t.revenue += order.total;
         t.orders += 1;
@@ -157,11 +194,19 @@ export async function GET(request) {
               category: product.category,
               stock: product.stock,
               quantity: 0,
-              revenue: 0
+              revenue: 0,
+              last30DaysQuantity: 0,
+              last30DaysRevenue: 0,
+              lastSoldAt: null
             };
           }
           stats.topProducts[product.id].quantity += item.quantity;
           stats.topProducts[product.id].revenue += lineRevenue;
+          if (isInLast30Days) {
+            stats.topProducts[product.id].last30DaysQuantity += item.quantity;
+            stats.topProducts[product.id].last30DaysRevenue += lineRevenue;
+          }
+          stats.topProducts[product.id].lastSoldAt = order.createdAt;
         }
       }
     }
@@ -201,12 +246,40 @@ export async function GET(request) {
       .sort((a, b) => b.quantity - a.quantity)
       .slice(0, 5);
 
+    // Least selling products (full catalog including 0-sale items, excluding Wholesale & Accessories)
+    const leastSellingProducts = allProducts
+      .filter(product => !isExcludedFromLeastSelling(product))
+      .map(product => {
+        const sales = stats.topProducts[product.id];
+        return {
+          id: product.id,
+          name: product.name,
+          category: product.category || 'Uncategorized',
+          price: product.price,
+          stock: product.stock,
+          isVisible: product.isVisible,
+          createdAt: product.createdAt,
+          quantity: sales?.quantity || 0,
+          revenue: sales?.revenue || 0,
+          last30DaysQuantity: sales?.last30DaysQuantity || 0,
+          last30DaysRevenue: sales?.last30DaysRevenue || 0,
+          lastSoldAt: sales?.lastSoldAt || null
+        };
+      })
+      .sort((a, b) => {
+        if (a.quantity !== b.quantity) return a.quantity - b.quantity;
+        if (a.revenue !== b.revenue) return a.revenue - b.revenue;
+        if (b.stock !== a.stock) return b.stock - a.stock;
+        return a.name.localeCompare(b.name);
+      });
+
     return NextResponse.json({
       ...stats,
       topProducts: topProductsArr,
       topFlower,
       topEdibles,
       topCarts,
+      leastSellingProducts,
       topDiscounts: topDiscountsArr,
       topCustomers: topCustomersArr
     });

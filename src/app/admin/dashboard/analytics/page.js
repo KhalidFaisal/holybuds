@@ -1,13 +1,24 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import StatsCard from '@/components/StatsCard';
+import { getPaginationItems } from '@/lib/pagination';
+
+const LEAST_PAGE_SIZE = 15;
 
 export default function AnalyticsPage() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  // Least Selling Products filter & pagination state
+  const [leastTimeframe, setLeastTimeframe] = useState('allTime'); // 'allTime' | 'last30Days'
+  const [leastCategory, setLeastCategory] = useState('ALL');
+  const [leastVisibleOnly, setLeastVisibleOnly] = useState(true);
+  const [leastInStockOnly, setLeastInStockOnly] = useState(false);
+  const [leastSearch, setLeastSearch] = useState('');
+  const [leastPage, setLeastPage] = useState(1);
 
   const renderProductList = (title, products, emptyText = "No sales data yet.") => (
     <div className="glass-card p-6 h-full">
@@ -59,6 +70,54 @@ export default function AnalyticsPage() {
     
     fetchAnalytics();
   }, []);
+
+  const leastSellingRaw = useMemo(
+    () => (Array.isArray(data?.leastSellingProducts) ? data.leastSellingProducts : []),
+    [data]
+  );
+
+  const leastCategories = useMemo(() => {
+    const set = new Set();
+    leastSellingRaw.forEach((p) => {
+      if (p.category) set.add(p.category);
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [leastSellingRaw]);
+
+  const filteredLeastSelling = useMemo(() => {
+    const q = leastSearch.trim().toLowerCase();
+    return leastSellingRaw
+      .filter((product) => {
+        if (leastVisibleOnly && !product.isVisible) return false;
+        if (leastInStockOnly && (product.stock || 0) <= 0) return false;
+        if (leastCategory !== 'ALL' && product.category !== leastCategory) return false;
+        if (q && !(product.name || '').toLowerCase().includes(q)) return false;
+        return true;
+      })
+      .sort((a, b) => {
+        const qtyA = leastTimeframe === 'last30Days' ? (a.last30DaysQuantity || 0) : (a.quantity || 0);
+        const qtyB = leastTimeframe === 'last30Days' ? (b.last30DaysQuantity || 0) : (b.quantity || 0);
+        if (qtyA !== qtyB) return qtyA - qtyB;
+
+        const revA = leastTimeframe === 'last30Days' ? (a.last30DaysRevenue || 0) : (a.revenue || 0);
+        const revB = leastTimeframe === 'last30Days' ? (b.last30DaysRevenue || 0) : (b.revenue || 0);
+        if (revA !== revB) return revA - revB;
+
+        if ((b.stock || 0) !== (a.stock || 0)) return (b.stock || 0) - (a.stock || 0);
+        return (a.name || '').localeCompare(b.name || '');
+      });
+  }, [leastSellingRaw, leastTimeframe, leastCategory, leastVisibleOnly, leastInStockOnly, leastSearch]);
+
+  const leastTotalPages = Math.max(1, Math.ceil(filteredLeastSelling.length / LEAST_PAGE_SIZE));
+  const safeLeastPage = Math.min(leastPage, leastTotalPages);
+  const paginatedLeastSelling = useMemo(() => {
+    const start = (safeLeastPage - 1) * LEAST_PAGE_SIZE;
+    return filteredLeastSelling.slice(start, start + LEAST_PAGE_SIZE);
+  }, [filteredLeastSelling, safeLeastPage]);
+
+  const leastStartItem = filteredLeastSelling.length === 0 ? 0 : (safeLeastPage - 1) * LEAST_PAGE_SIZE + 1;
+  const leastEndItem = Math.min(safeLeastPage * LEAST_PAGE_SIZE, filteredLeastSelling.length);
+  const leastPageItems = getPaginationItems(safeLeastPage, leastTotalPages);
 
   if (loading) {
     return (
@@ -207,6 +266,274 @@ export default function AnalyticsPage() {
         {renderProductList("Top Flower", data.topFlower)}
         {renderProductList("Top Edibles", data.topEdibles)}
         {renderProductList("Top Vapes & Carts", data.topCarts)}
+      </div>
+
+      {/* Least Selling Products (Excludes Wholesale & Accessories) */}
+      <div className="glass-card p-6">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-pc-border/60">
+          <div>
+            <div className="flex items-center gap-3">
+              <h2 className="text-xl font-bold text-white">Least Selling Products</h2>
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white/5 border border-pc-border text-pc-muted">
+                {filteredLeastSelling.length} {filteredLeastSelling.length === 1 ? 'product' : 'products'}
+              </span>
+            </div>
+            <p className="text-xs text-pc-muted mt-1">
+              Lowest units sold first (including 0-sale catalog items). Excludes Wholesale and Accessories categories.
+            </p>
+          </div>
+
+          {/* Timeframe Switcher */}
+          <div className="inline-flex rounded-xl bg-pc-black p-1 border border-pc-border self-start lg:self-auto">
+            <button
+              type="button"
+              onClick={() => {
+                setLeastTimeframe('allTime');
+                setLeastPage(1);
+              }}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                leastTimeframe === 'allTime'
+                  ? 'bg-pc-green text-black'
+                  : 'text-pc-muted hover:text-white'
+              }`}
+            >
+              All-Time
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLeastTimeframe('last30Days');
+                setLeastPage(1);
+              }}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                leastTimeframe === 'last30Days'
+                  ? 'bg-pc-green text-black'
+                  : 'text-pc-muted hover:text-white'
+              }`}
+            >
+              Last 30 Days
+            </button>
+          </div>
+        </div>
+
+        {/* Filter Controls */}
+        <div className="py-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <select
+              value={leastCategory}
+              onChange={(e) => {
+                setLeastCategory(e.target.value);
+                setLeastPage(1);
+              }}
+              className="px-3 py-2 rounded-xl bg-pc-black border border-pc-border text-white text-xs font-semibold focus:outline-none focus:border-pc-green cursor-pointer"
+              aria-label="Filter by category"
+            >
+              <option value="ALL">All Eligible Categories</option>
+              {leastCategories.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              onClick={() => {
+                setLeastVisibleOnly((prev) => !prev);
+                setLeastPage(1);
+              }}
+              className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                leastVisibleOnly
+                  ? 'bg-pc-green/15 text-pc-green border-pc-green/40'
+                  : 'bg-pc-black text-pc-muted border-pc-border hover:text-white'
+              }`}
+            >
+              {leastVisibleOnly ? 'Visible Only' : 'Showing Hidden Too'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setLeastInStockOnly((prev) => !prev);
+                setLeastPage(1);
+              }}
+              className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                leastInStockOnly
+                  ? 'bg-amber-500/15 text-amber-400 border-amber-500/40'
+                  : 'bg-pc-black text-pc-muted border-pc-border hover:text-white'
+              }`}
+            >
+              In Stock Only
+            </button>
+          </div>
+
+          <div className="relative w-full md:w-64">
+            <input
+              type="text"
+              value={leastSearch}
+              onChange={(e) => {
+                setLeastSearch(e.target.value);
+                setLeastPage(1);
+              }}
+              placeholder="Search products..."
+              className="w-full px-3.5 py-2 rounded-xl bg-pc-black border border-pc-border text-white text-xs placeholder-pc-muted/60 focus:outline-none focus:border-pc-green"
+            />
+            {leastSearch && (
+              <button
+                type="button"
+                onClick={() => {
+                  setLeastSearch('');
+                  setLeastPage(1);
+                }}
+                className="absolute inset-y-0 right-2.5 flex items-center text-[11px] font-semibold text-pc-muted hover:text-white cursor-pointer"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Table */}
+        {filteredLeastSelling.length === 0 ? (
+          <div className="py-12 text-center text-sm text-pc-muted border border-dashed border-pc-border rounded-xl">
+            No products match the selected filters.
+          </div>
+        ) : (
+          <>
+            <div className="overflow-x-auto rounded-xl border border-pc-border">
+              <table className="w-full text-left text-sm text-pc-muted">
+                <thead className="bg-pc-black/80 text-xs font-semibold uppercase tracking-wider text-pc-muted/80 border-b border-pc-border">
+                  <tr>
+                    <th className="py-3 px-4 w-12">#</th>
+                    <th className="py-3 px-4">Product</th>
+                    <th className="py-3 px-4">Category</th>
+                    <th className="py-3 px-4 text-right">Stock</th>
+                    <th className="py-3 px-4 text-right">
+                      {leastTimeframe === 'last30Days' ? 'Sold (30d)' : 'Sold (All-Time)'}
+                    </th>
+                    <th className="py-3 px-4 text-right">
+                      {leastTimeframe === 'last30Days' ? 'Revenue (30d)' : 'Revenue'}
+                    </th>
+                    <th className="py-3 px-4 text-right">Last Sold</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-pc-border/50 bg-pc-black/40">
+                  {paginatedLeastSelling.map((product, idx) => {
+                    const rank = (safeLeastPage - 1) * LEAST_PAGE_SIZE + idx + 1;
+                    const soldQty = leastTimeframe === 'last30Days' ? product.last30DaysQuantity : product.quantity;
+                    const soldRev = leastTimeframe === 'last30Days' ? product.last30DaysRevenue : product.revenue;
+                    const isDeadStock = soldQty === 0 && (product.stock || 0) > 0;
+
+                    return (
+                      <tr key={product.id} className="hover:bg-white/[0.02] transition-colors">
+                        <td className="py-3 px-4 font-mono text-xs text-pc-muted/70">{rank}</td>
+                        <td className="py-3 px-4">
+                          <div className="flex items-center gap-2">
+                            <Link
+                              href={`/admin/dashboard/products?search=${encodeURIComponent(product.name)}`}
+                              className="font-bold text-white hover:text-pc-green transition-colors"
+                            >
+                              {product.name}
+                            </Link>
+                            {!product.isVisible && (
+                              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-white/10 text-pc-muted border border-pc-border">
+                                Hidden
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-3 px-4">
+                          <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-white/5 border border-pc-border text-white">
+                            {product.category}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 text-right font-mono text-xs">
+                          <span className={isDeadStock ? 'text-amber-400 font-bold' : 'text-white'}>
+                            {product.stock ?? 0}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 text-right font-mono text-xs">
+                          <span
+                            className={`px-2 py-0.5 rounded-full font-bold ${
+                              soldQty === 0
+                                ? 'bg-red-500/15 text-red-400 border border-red-500/30'
+                                : 'text-white'
+                            }`}
+                          >
+                            {soldQty} sold
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 text-right font-mono text-xs text-pc-green">
+                          ${Number(soldRev || 0).toFixed(2)}
+                        </td>
+                        <td className="py-3 px-4 text-right text-xs whitespace-nowrap">
+                          {product.lastSoldAt ? (
+                            <span className="text-pc-muted">
+                              {new Date(product.lastSoldAt).toLocaleDateString('en-US', {
+                                month: 'short',
+                                day: 'numeric',
+                                year: 'numeric'
+                              })}
+                            </span>
+                          ) : (
+                            <span className="text-red-400/80 font-semibold">Never</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {leastTotalPages > 1 && (
+              <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-pc-muted">
+                <span>
+                  Showing {leastStartItem}-{leastEndItem} of {filteredLeastSelling.length} products
+                </span>
+                <div className="flex items-center flex-wrap justify-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setLeastPage((p) => Math.max(1, p - 1))}
+                    disabled={safeLeastPage <= 1}
+                    className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white border border-pc-border transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer font-semibold"
+                  >
+                    Previous
+                  </button>
+                  {leastPageItems.map((item) =>
+                    typeof item === 'string' ? (
+                      <span key={item} className="px-1.5 text-pc-muted/60 select-none">
+                        ...
+                      </span>
+                    ) : (
+                      <button
+                        key={item}
+                        type="button"
+                        onClick={() => setLeastPage(item)}
+                        aria-current={item === safeLeastPage ? 'page' : undefined}
+                        className={`min-w-[32px] px-2.5 py-1.5 rounded-lg border font-bold transition-all cursor-pointer ${
+                          item === safeLeastPage
+                            ? 'bg-pc-green text-black border-pc-green'
+                            : 'bg-white/5 hover:bg-white/10 text-white border-pc-border'
+                        }`}
+                      >
+                        {item}
+                      </button>
+                    )
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setLeastPage((p) => Math.min(leastTotalPages, p + 1))}
+                    disabled={safeLeastPage >= leastTotalPages}
+                    className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white border border-pc-border transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer font-semibold"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
+        )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
