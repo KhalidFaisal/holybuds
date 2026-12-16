@@ -50,6 +50,22 @@ function parsePostTags(tags) {
   return [];
 }
 
+function formatCardExcerpt(excerpt, maxLength = 110) {
+  if (!excerpt || typeof excerpt !== 'string') return '';
+  const clean = excerpt.replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLength) return clean;
+
+  const firstSentenceMatch = clean.match(/^(.+?[.!?])(?:\s|$)/);
+  if (firstSentenceMatch && firstSentenceMatch[1].length >= 45 && firstSentenceMatch[1].length <= maxLength + 15) {
+    return firstSentenceMatch[1];
+  }
+
+  const sliced = clean.slice(0, maxLength);
+  const lastSpace = sliced.lastIndexOf(' ');
+  const trimmed = (lastSpace > maxLength * 0.6 ? sliced.slice(0, lastSpace) : sliced).replace(/[,;:\-–—]+$/, '').trim();
+  return `${trimmed}...`;
+}
+
 function slugifyHeading(text) {
   return String(text || '')
     .toLowerCase()
@@ -586,12 +602,12 @@ export default function BlogPostClient({ post, related = [] }) {
                             {formatShortDate(relPost.createdAt)}
                           </div>
                         )}
-                        <h3 className="text-base font-extrabold text-slate-950 group-hover:text-pc-green-dark transition-colors line-clamp-2 leading-snug mb-2">
+                        <h3 className="text-[16px] font-extrabold text-slate-950 group-hover:text-pc-green-dark transition-colors line-clamp-3 leading-[1.32] mb-2">
                           {relPost.title}
                         </h3>
                         {relPost.excerpt && (
-                          <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
-                            {relPost.excerpt}
+                          <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed">
+                            {formatCardExcerpt(relPost.excerpt, 110)}
                           </p>
                         )}
                       </div>

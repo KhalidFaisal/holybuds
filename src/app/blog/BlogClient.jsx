@@ -32,20 +32,45 @@ function formatPostDate(dateValue) {
 
 function parsePostTags(tags) {
   if (!tags) return [];
-  if (Array.isArray(tags)) return tags.filter(Boolean).slice(0, 2);
+  if (Array.isArray(tags)) return tags.filter(Boolean);
   if (typeof tags === 'string') {
     try {
       const parsed = JSON.parse(tags);
-      if (Array.isArray(parsed)) return parsed.filter(Boolean).slice(0, 2);
+      if (Array.isArray(parsed)) return parsed.filter(Boolean);
     } catch {
       return tags
         .split(',')
         .map((t) => t.trim())
-        .filter(Boolean)
-        .slice(0, 2);
+        .filter(Boolean);
     }
   }
   return [];
+}
+
+function pickPrimaryTag(tags, category) {
+  const list = parsePostTags(tags);
+  if (list.length === 0) return null;
+  const catLower = (category || '').toLowerCase().trim();
+  const nonRedundant = list.find((t) => t.toLowerCase().trim() !== catLower);
+  return nonRedundant || list[0];
+}
+
+function formatCardExcerpt(excerpt, maxLength = 115) {
+  if (!excerpt || typeof excerpt !== 'string') return '';
+  const clean = excerpt.replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLength) return clean;
+
+  // Prefer ending cleanly at the first sentence if it fits comfortably
+  const firstSentenceMatch = clean.match(/^(.+?[.!?])(?:\s|$)/);
+  if (firstSentenceMatch && firstSentenceMatch[1].length >= 45 && firstSentenceMatch[1].length <= maxLength + 15) {
+    return firstSentenceMatch[1];
+  }
+
+  // Otherwise trim cleanly on a word boundary
+  const sliced = clean.slice(0, maxLength);
+  const lastSpace = sliced.lastIndexOf(' ');
+  const trimmed = (lastSpace > maxLength * 0.6 ? sliced.slice(0, lastSpace) : sliced).replace(/[,;:\-–—]+$/, '').trim();
+  return `${trimmed}...`;
 }
 
 export default function BlogClient({
@@ -268,7 +293,7 @@ export default function BlogClient({
           <div
             ref={listTopRef}
             id="categories"
-            className="flex items-center gap-2 overflow-x-auto hide-scrollbar py-5 mb-4 sm:mb-6 scroll-mt-24"
+            className="flex items-center gap-2.5 overflow-x-auto hide-scrollbar py-6 sm:py-7 my-2 sm:my-3 mb-8 sm:mb-10 border-b border-slate-100 scroll-mt-24"
           >
             {CATEGORIES.map((cat) => {
               const isActive = selectedCategory === cat;
@@ -277,10 +302,10 @@ export default function BlogClient({
                   key={cat}
                   type="button"
                   onClick={() => handleCategoryChange(cat)}
-                  className={`px-4 py-2 rounded-full text-xs tracking-wide transition-all shrink-0 border cursor-pointer ${
+                  className={`px-4 py-2.5 rounded-full text-xs tracking-wide transition-all shrink-0 border cursor-pointer ${
                     isActive
-                      ? 'bg-pc-green text-slate-950 border-pc-green font-extrabold shadow-sm shadow-pc-green/25'
-                      : 'bg-white text-slate-700 border-slate-200 font-semibold hover:border-pc-gold hover:bg-amber-50/40 hover:text-slate-950'
+                      ? 'bg-pc-green text-slate-950 border-pc-green font-black shadow-md shadow-pc-green/25 ring-2 ring-pc-green/20'
+                      : 'bg-slate-50/80 text-slate-800 border-slate-200 font-bold hover:bg-amber-50 hover:border-pc-gold hover:text-slate-950'
                   }`}
                 >
                   {cat}
@@ -343,15 +368,15 @@ export default function BlogClient({
 
           {/* Magazine Bento Hero (Page 1 Unfiltered) */}
           {!loading && leadPost && (
-            <section className="mb-12 sm:mb-14">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            <section className="mb-14 sm:mb-16">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-8 items-stretch">
                 {/* Lead Feature Story */}
                 <Link
                   href={`/blog/${leadPost.slug}`}
                   prefetch={false}
                   className={`${
                     spotlightPosts.length > 0 ? 'lg:col-span-7' : 'lg:col-span-12'
-                  } group relative flex flex-col justify-end rounded-3xl overflow-hidden border border-slate-200 hover:border-pc-green transition-all duration-300 shadow-sm hover:shadow-xl hover:shadow-pc-green/10 min-h-[380px] sm:min-h-[440px] lg:min-h-[480px] bg-slate-900`}
+                  } group relative flex flex-col justify-end rounded-3xl overflow-hidden border border-slate-200 hover:border-pc-green transition-all duration-300 shadow-md hover:shadow-2xl hover:shadow-pc-green/10 min-h-[420px] sm:min-h-[480px] lg:min-h-[520px] bg-slate-950`}
                 >
                   {leadPost.coverImage ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -366,11 +391,12 @@ export default function BlogClient({
                     <div className="absolute inset-0 bg-gradient-to-br from-pc-forest via-slate-900 to-slate-950" />
                   )}
 
-                  {/* Editorial Gradient Scrim */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/55 to-slate-950/10" />
+                  {/* Strong Multi-Stop Editorial Gradient Scrim */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/85 via-[48%] to-slate-950/15" />
+                  <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-slate-950/55 to-transparent" />
 
                   {/* Top Badges */}
-                  <div className="absolute top-5 left-5 right-5 z-10 flex flex-wrap items-center justify-between gap-2">
+                  <div className="absolute top-6 left-6 right-6 z-10 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-pc-gold text-slate-950 shadow-sm">
                         Most Read
@@ -379,25 +405,25 @@ export default function BlogClient({
                         {leadPost.category}
                       </span>
                     </div>
-                    <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-slate-950/75 text-pure-white backdrop-blur-xs">
+                    <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-slate-950/80 text-pure-white backdrop-blur-xs">
                       {leadPost.readTime || '5 min read'}
                     </span>
                   </div>
 
                   {/* Bottom Editorial Copy */}
-                  <div className="relative z-10 p-6 sm:p-8 lg:p-9">
-                    <div className="flex items-center gap-2.5 text-xs font-semibold text-slate-200 mb-2.5">
+                  <div className="relative z-10 p-7 sm:p-9 lg:p-10">
+                    <div className="flex items-center gap-2.5 text-xs font-semibold text-slate-200 mb-3">
                       <span>{formatPostDate(leadPost.createdAt)}</span>
                       <span className="text-pc-gold">•</span>
                       <span>By {leadPost.author || 'Holy Buds Team'}</span>
                     </div>
 
-                    <h2 className="text-2xl sm:text-3xl lg:text-[2rem] font-black text-pure-white tracking-tight leading-[1.15] mb-3 group-hover:text-pc-green transition-colors line-clamp-3">
+                    <h2 className="text-2xl sm:text-3xl lg:text-[2.1rem] font-black text-pure-white tracking-tight leading-[1.15] mb-3.5 group-hover:text-pc-green transition-colors line-clamp-3 drop-shadow-xs">
                       {leadPost.title}
                     </h2>
 
-                    <p className="text-xs sm:text-sm text-slate-200/95 line-clamp-2 leading-relaxed max-w-2xl mb-5">
-                      {leadPost.excerpt}
+                    <p className="text-sm sm:text-[15px] text-slate-100 line-clamp-2 leading-relaxed max-w-2xl mb-6 drop-shadow-xs">
+                      {formatCardExcerpt(leadPost.excerpt, 150)}
                     </p>
 
                     <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-extrabold text-pc-green group-hover:translate-x-1 transition-transform">
@@ -411,7 +437,7 @@ export default function BlogClient({
 
                 {/* Secondary Spotlight Stack */}
                 {spotlightPosts.length > 0 && (
-                  <div className="lg:col-span-5 flex flex-col gap-5 h-full">
+                  <div className="lg:col-span-5 flex flex-col gap-6 h-full">
                     {spotlightPosts.map((post, idx) => (
                       <Link
                         key={post.id || post.slug}
@@ -420,7 +446,7 @@ export default function BlogClient({
                         className="group flex-1 flex flex-col sm:flex-row rounded-2xl overflow-hidden border border-slate-200 bg-white hover:border-pc-gold hover:shadow-lg hover:shadow-pc-gold/10 transition-all duration-300"
                       >
                         {/* Thumbnail */}
-                        <div className="sm:w-44 h-48 sm:h-auto shrink-0 relative overflow-hidden bg-slate-100">
+                        <div className="sm:w-48 lg:w-44 xl:w-48 h-48 sm:h-auto shrink-0 relative overflow-hidden bg-slate-100">
                           {post.coverImage ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
@@ -441,9 +467,9 @@ export default function BlogClient({
                         </div>
 
                         {/* Content */}
-                        <div className="p-5 flex flex-col justify-between flex-1 min-w-0">
+                        <div className="p-5 sm:p-6 flex flex-col justify-between flex-1 min-w-0">
                           <div>
-                            <div className="flex items-center gap-2 mb-2">
+                            <div className="flex items-center gap-2 mb-2.5">
                               <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-50 text-slate-900 border border-pc-gold/50">
                                 {post.category}
                               </span>
@@ -452,12 +478,12 @@ export default function BlogClient({
                               </span>
                             </div>
 
-                            <h3 className="text-base sm:text-lg font-extrabold text-slate-950 group-hover:text-pc-green-dark transition-colors leading-snug line-clamp-2 mb-2">
+                            <h3 className="text-[15px] sm:text-base font-extrabold text-slate-950 group-hover:text-pc-green-dark transition-colors leading-[1.32] line-clamp-3 mb-2">
                               {post.title}
                             </h3>
 
                             <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
-                              {post.excerpt}
+                              {formatCardExcerpt(post.excerpt, 95)}
                             </p>
                           </div>
 
@@ -498,7 +524,7 @@ export default function BlogClient({
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7 mb-12">
                 {gridPosts.map((post) => {
-                  const tags = parsePostTags(post.tags);
+                  const primaryTag = pickPrimaryTag(post.tags, post.category);
                   return (
                     <Link
                       key={post.id || post.slug}
@@ -542,28 +568,23 @@ export default function BlogClient({
                             <span className="truncate">{post.author || 'Holy Buds Team'}</span>
                           </div>
 
-                          <h3 className="text-base sm:text-lg font-extrabold text-slate-950 group-hover:text-pc-green-dark transition-colors leading-snug line-clamp-2 mb-2.5">
+                          <h3 className="text-[16px] sm:text-[17px] font-extrabold text-slate-950 group-hover:text-pc-green-dark transition-colors leading-[1.32] line-clamp-3 mb-2.5">
                             {post.title}
                           </h3>
 
-                          <p className="text-xs sm:text-[13px] text-slate-600 line-clamp-2 leading-relaxed">
-                            {post.excerpt}
+                          <p className="text-xs sm:text-[13px] text-slate-600 line-clamp-3 leading-relaxed">
+                            {formatCardExcerpt(post.excerpt, 125)}
                           </p>
                         </div>
                       </div>
 
                       {/* Card Footer */}
-                      <div className="px-5 sm:px-6 pb-5 pt-3 border-t border-slate-100 flex items-center justify-between gap-3 text-xs">
-                        <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
-                          {tags.length > 0 ? (
-                            tags.map((tag) => (
-                              <span
-                                key={tag}
-                                className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 text-slate-600 truncate max-w-[110px]"
-                              >
-                                {tag}
-                              </span>
-                            ))
+                      <div className="px-5 sm:px-6 pb-5 pt-3.5 border-t border-slate-100 flex items-center justify-between gap-3 text-xs">
+                        <div className="min-w-0">
+                          {primaryTag ? (
+                            <span className="inline-block px-2.5 py-1 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 truncate max-w-[170px]">
+                              {primaryTag}
+                            </span>
                           ) : (
                             <span className="text-[11px] text-slate-400 font-medium">
                               Cannabis Guide
@@ -588,55 +609,57 @@ export default function BlogClient({
           {!loading && totalPages > 1 && (
             <nav
               aria-label="Blog pagination"
-              className="mt-8 pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4"
+              className="mt-12 sm:mt-16 pt-2"
             >
-              <p className="text-xs font-semibold text-slate-500">
-                Showing {startItem}-{endItem} of {total} {total === 1 ? 'article' : 'articles'}
-              </p>
+              <div className="rounded-2xl bg-slate-50/80 border border-slate-200/80 px-5 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <p className="text-xs font-semibold text-slate-600">
+                  Showing {startItem}-{endItem} of {total} {total === 1 ? 'article' : 'articles'}
+                </p>
 
-              <div className="flex items-center flex-wrap justify-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => handlePageChange(page - 1)}
-                  disabled={page <= 1}
-                  className="px-3.5 py-2 rounded-xl text-xs font-bold bg-white hover:border-pc-gold hover:bg-amber-50/40 text-slate-800 border border-slate-200 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-xs"
-                >
-                  Previous
-                </button>
+                <div className="flex items-center flex-wrap justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handlePageChange(page - 1)}
+                    disabled={page <= 1}
+                    className="px-4 py-2 rounded-xl text-xs font-bold bg-white hover:border-pc-gold hover:bg-amber-50 hover:text-slate-950 text-slate-800 border border-slate-200 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-xs"
+                  >
+                    Previous
+                  </button>
 
-                {pageItems.map((item) =>
-                  typeof item === 'string' ? (
-                    <span
-                      key={item}
-                      className="px-2 py-2 text-xs font-semibold text-slate-400 select-none"
-                    >
-                      ...
-                    </span>
-                  ) : (
-                    <button
-                      key={item}
-                      type="button"
-                      onClick={() => handlePageChange(item)}
-                      aria-current={item === page ? 'page' : undefined}
-                      className={`min-w-[36px] px-3 py-2 rounded-xl text-xs border transition-all cursor-pointer ${
-                        item === page
-                          ? 'bg-pc-green text-slate-950 border-pc-green font-black shadow-sm shadow-pc-green/25'
-                          : 'bg-white hover:border-pc-gold hover:bg-amber-50/40 text-slate-800 border-slate-200 font-bold shadow-xs'
-                      }`}
-                    >
-                      {item}
-                    </button>
-                  )
-                )}
+                  {pageItems.map((item) =>
+                    typeof item === 'string' ? (
+                      <span
+                        key={item}
+                        className="px-2 py-2 text-xs font-semibold text-slate-400 select-none"
+                      >
+                        ...
+                      </span>
+                    ) : (
+                      <button
+                        key={item}
+                        type="button"
+                        onClick={() => handlePageChange(item)}
+                        aria-current={item === page ? 'page' : undefined}
+                        className={`min-w-[38px] px-3 py-2 rounded-xl text-xs border transition-all cursor-pointer ${
+                          item === page
+                            ? 'bg-pc-green text-slate-950 border-pc-green font-black shadow-md shadow-pc-green/25 ring-2 ring-pc-green/20'
+                            : 'bg-white hover:border-pc-gold hover:bg-amber-50 hover:text-slate-950 text-slate-800 border-slate-200 font-bold shadow-xs'
+                        }`}
+                      >
+                        {item}
+                      </button>
+                    )
+                  )}
 
-                <button
-                  type="button"
-                  onClick={() => handlePageChange(page + 1)}
-                  disabled={page >= totalPages}
-                  className="px-3.5 py-2 rounded-xl text-xs font-bold bg-white hover:border-pc-gold hover:bg-amber-50/40 text-slate-800 border border-slate-200 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-xs"
-                >
-                  Next
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => handlePageChange(page + 1)}
+                    disabled={page >= totalPages}
+                    className="px-4 py-2 rounded-xl text-xs font-bold bg-white hover:border-pc-gold hover:bg-amber-50 hover:text-slate-950 text-slate-800 border border-slate-200 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-xs"
+                  >
+                    Next
+                  </button>
+                </div>
               </div>
             </nav>
           )}
