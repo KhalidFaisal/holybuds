@@ -35,6 +35,7 @@ module.exports = {
         sans: ['var(--font-custom)', 'system-ui', '-apple-system', 'sans-serif'],
         display: ['var(--font-custom)', 'system-ui', 'sans-serif'],
         admin: ['var(--font-inter)', 'system-ui', 'sans-serif'],
+        blog: ['system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
       },
       animation: {
         'fade-in': 'fadeIn 0.5s ease-out',

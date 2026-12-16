@@ -5,7 +5,7 @@ export default function BlogFooter() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="bg-slate-950 text-slate-400 font-admin text-sm border-t border-slate-800/90 mt-20">
+    <footer className="bg-slate-950 text-slate-400 font-blog text-sm border-t border-slate-800/90 mt-20">
       {/* Primary CTA Band */}
       <div className="bg-gradient-to-r from-pc-forest via-slate-950 to-slate-950 border-b border-slate-800/80 py-10 sm:py-12 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
@@ -13,7 +13,7 @@ export default function BlogFooter() {
             <span className="inline-block px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest bg-pc-gold text-slate-950 mb-3">
               Same-Day Long Island Delivery
             </span>
-            <h3 className="font-display text-2xl sm:text-3xl font-black text-pure-white tracking-tight uppercase mb-1.5">
+            <h3 className="text-2xl sm:text-3xl font-black text-pure-white tracking-tight uppercase mb-1.5">
               Ready to Order Lab-Tested Cannabis?
             </h3>
             <p className="text-slate-300 text-xs sm:text-sm leading-relaxed">

@@ -215,7 +215,7 @@ export default function BlogClient({
         : 'Latest Guides';
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 font-admin flex flex-col selection:bg-pc-green selection:text-slate-950">
+    <div className="min-h-screen bg-white text-slate-900 font-blog flex flex-col selection:bg-pc-green selection:text-slate-950">
       {/* Blog Header (Unchanged) */}
       <BlogHeader />
 
@@ -249,7 +249,7 @@ export default function BlogClient({
                   </span>
                 </div>
 
-                <h1 className="font-display text-3xl sm:text-5xl font-black text-slate-950 tracking-tight uppercase leading-[1.08]">
+                <h1 className="text-3xl sm:text-5xl font-black text-slate-950 tracking-tight uppercase leading-[1.08]">
                   The Budtender&apos;s{' '}
                   <span className="text-pc-green-dark">Journal</span>
                 </h1>
@@ -513,7 +513,7 @@ export default function BlogClient({
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-4 mb-6 border-b border-slate-200/80">
                 <div className="flex items-center gap-3">
                   <span className="w-1.5 h-7 rounded-full bg-gradient-to-b from-pc-green to-pc-gold" />
-                  <h2 className="font-display text-xl sm:text-2xl font-black text-slate-950 uppercase tracking-tight">
+                  <h2 className="text-xl sm:text-2xl font-black text-slate-950 uppercase tracking-tight">
                     {gridHeading}
                   </h2>
                 </div>

@@ -158,7 +158,7 @@ export default function BlogPostClient({ post, related = [] }) {
   let headingIdx = 0;
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 font-admin flex flex-col selection:bg-pc-green selection:text-slate-950">
+    <div className="min-h-screen bg-white text-slate-900 font-blog flex flex-col selection:bg-pc-green selection:text-slate-950">
       {/* Reading Progress Bar */}
       <div className="fixed top-0 left-0 right-0 h-[3px] z-[60] bg-transparent pointer-events-none">
         <div
@@ -222,7 +222,7 @@ export default function BlogPostClient({ post, related = [] }) {
               )}
             </div>
 
-            <h1 className="font-display text-3xl sm:text-4xl lg:text-[3rem] font-black text-slate-950 tracking-tight leading-[1.1] mb-5">
+            <h1 className="text-3xl sm:text-4xl lg:text-[3rem] font-black text-slate-950 tracking-tight leading-[1.1] mb-5">
               {post.title}
             </h1>
 
@@ -447,7 +447,7 @@ export default function BlogPostClient({ post, related = [] }) {
                   <span className="inline-block px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest bg-pc-gold text-slate-950 mb-3">
                     Direct Long Island Delivery
                   </span>
-                  <h3 className="font-display text-2xl sm:text-3xl font-black text-pure-white tracking-tight uppercase mb-2.5">
+                  <h3 className="text-2xl sm:text-3xl font-black text-pure-white tracking-tight uppercase mb-2.5">
                     Ready to Experience Holy Buds?
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-200 leading-relaxed mb-6">
@@ -545,7 +545,7 @@ export default function BlogPostClient({ post, related = [] }) {
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-7">
                 <div className="flex items-center gap-3">
                   <span className="w-1.5 h-7 rounded-full bg-gradient-to-b from-pc-green to-pc-gold" />
-                  <h2 className="font-display text-xl sm:text-2xl font-black text-slate-950 tracking-tight uppercase">
+                  <h2 className="text-xl sm:text-2xl font-black text-slate-950 tracking-tight uppercase">
                     More From Our Journal
                   </h2>
                 </div>
