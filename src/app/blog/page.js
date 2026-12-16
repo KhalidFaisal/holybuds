@@ -1,4 +1,4 @@
-import { getAllBlogPosts } from '@/lib/blogStorage';
+import { getAllBlogPosts, getMostReadBlogPosts } from '@/lib/blogStorage';
 import BlogClient from './BlogClient';
 
 export const dynamic = 'force-dynamic';
@@ -30,16 +30,20 @@ export default async function BlogPage({ searchParams }) {
   const category = typeof params?.category === 'string' && params.category ? params.category : 'All';
   const search = typeof params?.search === 'string' ? params.search : '';
 
-  const initialData = await getAllBlogPosts({
-    page,
-    limit: BLOG_PAGE_SIZE,
-    category,
-    search
-  });
+  const [initialData, mostReadPosts] = await Promise.all([
+    getAllBlogPosts({
+      page,
+      limit: BLOG_PAGE_SIZE,
+      category,
+      search
+    }),
+    getMostReadBlogPosts(3)
+  ]);
 
   return (
     <BlogClient
       initialData={initialData}
+      featuredPosts={mostReadPosts}
       initialCategory={category}
       initialSearch={search}
       pageSize={BLOG_PAGE_SIZE}

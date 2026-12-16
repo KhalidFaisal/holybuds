@@ -114,6 +114,51 @@ export async function getAllBlogPosts({
 }
 
 /**
+ * Fetch top most-read published blog posts ordered by view count descending.
+ */
+export async function getMostReadBlogPosts(limit = 3) {
+  try {
+    if (prisma && prisma.blogPost) {
+      const posts = await prisma.blogPost.findMany({
+        where: { published: true },
+        select: {
+          id: true,
+          title: true,
+          slug: true,
+          excerpt: true,
+          category: true,
+          tags: true,
+          coverImage: true,
+          readTime: true,
+          author: true,
+          published: true,
+          views: true,
+          createdAt: true,
+          updatedAt: true
+        },
+        orderBy: [
+          { views: 'desc' },
+          { createdAt: 'desc' }
+        ],
+        take: limit
+      });
+
+      if (posts && posts.length > 0) {
+        return posts.map(formatPostImage);
+      }
+    }
+  } catch (err) {
+    console.warn('Prisma most-read blog query failed, falling back to preseeded data:', err.message);
+  }
+
+  return [...PRESEEDED_BLOGS]
+    .filter((p) => p.published)
+    .sort((a, b) => (b.views || 0) - (a.views || 0))
+    .slice(0, limit)
+    .map(formatPostImage);
+}
+
+/**
  * Get a single blog post by slug.
  */
 export async function getBlogPostBySlug(slug, incrementView = false) {
@@ -306,9 +351,12 @@ export async function getRelatedPosts(currentSlug, category, limit = 3) {
           id: true,
           title: true,
           slug: true,
+          excerpt: true,
           category: true,
           coverImage: true,
-          createdAt: true
+          readTime: true,
+          createdAt: true,
+          updatedAt: true
         },
         orderBy: { createdAt: 'desc' },
         take: limit

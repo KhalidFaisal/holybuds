@@ -50,6 +50,7 @@ function parsePostTags(tags) {
 
 export default function BlogClient({
   initialData,
+  featuredPosts = [],
   initialCategory = 'All',
   initialSearch = '',
   pageSize = 12
@@ -168,11 +169,13 @@ export default function BlogClient({
   };
 
   const showMagazineHero = page === 1 && selectedCategory === 'All' && !activeSearch;
-  const leadPost = showMagazineHero && posts.length > 0 ? posts[0] : null;
-  const spotlightPosts = showMagazineHero && posts.length >= 3 ? posts.slice(1, 3) : [];
-  const gridPosts = leadPost
-    ? (spotlightPosts.length > 0 ? posts.slice(3) : posts.slice(1))
-    : posts;
+  const heroSource = featuredPosts.length > 0 ? featuredPosts : posts;
+  const leadPost = showMagazineHero && heroSource.length > 0 ? heroSource[0] : null;
+  const spotlightPosts = showMagazineHero && heroSource.length >= 3 ? heroSource.slice(1, 3) : [];
+  const gridPosts =
+    showMagazineHero && featuredPosts.length > 0 && total <= featuredPosts.length
+      ? []
+      : posts;
 
   const startItem = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const endItem = Math.min(page * pageSize, total);
@@ -370,7 +373,7 @@ export default function BlogClient({
                   <div className="absolute top-5 left-5 right-5 z-10 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-pc-gold text-slate-950 shadow-sm">
-                        Featured Story
+                        Most Read
                       </span>
                       <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-white/95 text-slate-900 shadow-xs">
                         {leadPost.category}
@@ -433,7 +436,7 @@ export default function BlogClient({
                             </div>
                           )}
                           <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-slate-950/85 text-pure-white">
-                            0{idx + 2}
+                            #0{idx + 2} Most Read
                           </span>
                         </div>
 
