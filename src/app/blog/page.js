@@ -21,7 +21,7 @@ export const metadata = {
   }
 };
 
-const BLOG_PAGE_SIZE = 10;
+const BLOG_PAGE_SIZE = 12;
 
 export default async function BlogPage({ searchParams }) {
   const params = await searchParams;
